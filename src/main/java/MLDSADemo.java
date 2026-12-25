@@ -5,6 +5,7 @@ void main() throws Exception {
     IO.println("ML-DSA (Module-Lattice-Based Digital Signature Algorithm) demonstration");
     IO.println("=======================================================================");
 
+    MessageDigest digest = MessageDigest.getInstance("SHA-256");
     String message = "Learning post-quantum cryptography in Java :)";
     
     IO.println("\nSIGNER: Key pair generation");
@@ -17,6 +18,7 @@ void main() throws Exception {
 
     IO.println("\nSIGNER: Message signing");
     IO.println("* Message to sign: " + message);
+    IO.println("* Signing message with private key having fingerprint: " + encodedFingerprint(privateKey, digest));
     Signature signer = Signature.getInstance("ML-DSA");
     signer.initSign(privateKey);
     signer.update(message.getBytes());
@@ -25,7 +27,7 @@ void main() throws Exception {
     IO.println("* Generated signature: " + encode(signature).substring(0, 50) + "(...)");
 
     IO.println("\nRECIPIENT: Signature verification");
-    IO.println("* Got public key from signer: " + encode(publicKey.getEncoded()).substring(0, 50) + "...");
+    IO.println("* Got public key from signer having fingerprint: " + encodedFingerprint(publicKey, digest));
     Signature verifier = Signature.getInstance("ML-DSA");
     verifier.initVerify(publicKey);
     verifier.update(message.getBytes());
@@ -44,4 +46,9 @@ void main() throws Exception {
 
 String encode(byte[] payload) {
     return Base64.getEncoder().encodeToString(payload);
+}
+
+String encodedFingerprint(AsymmetricKey key, MessageDigest digest) {
+    byte[] fingerprint = digest.digest(key.getEncoded());
+    return encode(fingerprint);
 }

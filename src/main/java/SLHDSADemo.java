@@ -8,11 +8,12 @@ void main() throws Exception {
     IO.println("SLH-DSA (Stateless Hash-Based Digital Signature Algorithm) demonstration");
     IO.println("========================================================================");
 
+    MessageDigest digest = MessageDigest.getInstance("SHA-256");
     String message = "Learning post-quantum cryptography in Java :)";
     Security.addProvider(new BouncyCastleProvider());
     
     IO.println("\nSIGNER: Key pair generation");
-    KeyPairGenerator kpg = KeyPairGenerator.getInstance("SLH-DSA", "BC");
+    KeyPairGenerator kpg = KeyPairGenerator.getInstance("SLH-DSA", BouncyCastleProvider.PROVIDER_NAME);
     kpg.initialize(SLHDSAParameterSpec.slh_dsa_sha2_128s);
     KeyPair keyPair = kpg.generateKeyPair();
     PrivateKey privateKey = keyPair.getPrivate();
@@ -21,7 +22,8 @@ void main() throws Exception {
 
     IO.println("\nSIGNER: Message signing");
     IO.println("* Message to sign: " + message);
-    Signature signer = Signature.getInstance("SLH-DSA", "BC");
+    IO.println("* Signing message with private key having fingerprint: " + encodedFingerprint(privateKey, digest));
+    Signature signer = Signature.getInstance("SLH-DSA", BouncyCastleProvider.PROVIDER_NAME);
     signer.initSign(privateKey);
     signer.update(message.getBytes());
     byte[] signature = signer.sign();
@@ -29,7 +31,7 @@ void main() throws Exception {
     IO.println("* Generated signature: " + encode(signature).substring(0, 50) + "(...)");
 
     IO.println("\nRECIPIENT: Signature verification");
-    IO.println("* Got public key from signer: " + encode(publicKey.getEncoded()).substring(0, 50) + "...");
+    IO.println("* Got public key from signer having fingerprint: " + encodedFingerprint(publicKey, digest));
     Signature verifier = Signature.getInstance("SLH-DSA", "BC");
     verifier.initVerify(publicKey);
     verifier.update(message.getBytes());
@@ -37,7 +39,7 @@ void main() throws Exception {
     IO.println("* Signature verification successful: " + result);
 
     String tamperedMessage = message + " (tampered)";
-    Signature tamperedVerifier = Signature.getInstance("SLH-DSA", "BC");
+    Signature tamperedVerifier = Signature.getInstance("SLH-DSA", BouncyCastleProvider.PROVIDER_NAME);
     tamperedVerifier.initVerify(publicKey);
     tamperedVerifier.update(tamperedMessage.getBytes());
     boolean tamperedResult = tamperedVerifier.verify(signature);
@@ -48,4 +50,9 @@ void main() throws Exception {
 
 String encode(byte[] payload) {
     return Base64.getEncoder().encodeToString(payload);
+}
+
+String encodedFingerprint(AsymmetricKey key, MessageDigest digest) {
+    byte[] fingerprint = digest.digest(key.getEncoded());
+    return encode(fingerprint);
 }
